@@ -14,7 +14,7 @@ paindu is a separate product from [mistri](https://github.com/GITAV-LLC/mistri),
 ## Brand
 
 - **Name:** always lowercase, `paindu`. Full form: `paindu by GITAV`.
-- **Icon:** the Urdu letter pe (پ), the first letter of paindu and the P of PB, drawn as a furrow with its three dots as seeds. A small G in the lower right, drawn as one of the rings of the GITAV logo, marks it as GITAV's. Everything is generated from one definition by [`branding/make_icons.py`](branding/make_icons.py).
+- **Icon:** the Urdu letter pe (پ), the first letter of paindu and the P of PB, drawn as a furrow with its three dots as mustard seeds. Like GITAV's other product logos, it stands on its own without a GITAV badge. Everything is generated from one definition by [`branding/make_icons.py`](branding/make_icons.py); the matching SVG masters and exports are in the GITAV media kit (`GITAV-LLC/media-kit`, `paindu/`), which is the reference for brand style.
 - **Colours:** the Punjabi countryside.
 
 | Role | Hex |
