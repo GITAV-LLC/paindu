@@ -611,7 +611,7 @@ class SmokeTest {
 
 /** A Wikipedia reference list of 12 sources: one cited web page with an archive copy, ten papers, one book. */
 private val REFERENCES_HTML = """<ol class="mw-references references">
-<li><span class="mw-reference-text reference-text"><cite class="citation web">"<a href="https://tea.example/guide">Green tea guide</a>". Tea Notes. 2021. <a href="https://web.archive.org/web/2022/https://tea.example/guide">Archived</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation web">"<a href="https://tea.example/guide">Green tea, a short guide</a>". Tea Notes. 2021. <a href="https://web.archive.org/web/2022/https://tea.example/guide">Archived</a>.</cite></span></li>
 <li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal1.example/p">Tea and the brain, part 1</a>". <i>Journal 1</i> (2011). <a href="https://doi.org/10.1/1">doi</a>.</cite></span></li>
 <li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal2.example/p">Tea and the brain, part 2</a>". <i>Journal 2</i> (2012). <a href="https://doi.org/10.1/2">doi</a>.</cite></span></li>
 <li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal3.example/p">Tea and the brain, part 3</a>". <i>Journal 3</i> (2013). <a href="https://doi.org/10.1/3">doi</a>.</cite></span></li>
