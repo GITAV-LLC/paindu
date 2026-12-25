@@ -55,6 +55,7 @@ paindu itself is deliberately small: tabs, bookmarks, downloads and Shield. Ever
 
 | Plugin | What it adds | Status |
 |---|---|---|
+| paindu Search | A search engine option that shows results inside paindu. It asks independent sources directly from the phone (Marginalia and Wikipedia free; Mojeek and Brave with the user's own key), then ranks on the phone: pages found by several sources rank higher, no site gets more than two places (the rest sit under "more from this site"), sites on community AI-spam lists are hidden or labelled, advertising and tracking domains move down, malware sites are removed, and the user can rank a site higher or never see it. Nothing is written by AI. The other search engines stay available, including under every set of results | Available |
 | whush | Private tabs with their own cookies, storage and cache, wiped when the last whush tab closes; every whush session starts in a brand-new compartment. Not in history, not restored, not in screenshots | Available |
 | History | paindu keeps no history without it. Adds history, address-bar suggestions and "continue where you left off". Switching it off deletes the history | Available |
 | Device care | The Security, Storage and Health checks below | Available |
@@ -85,6 +86,7 @@ paindu itself is deliberately small: tabs, bookmarks, downloads and Shield. Ever
 - **Sleeping tabs can't tell if a background tab is playing audio.** Such a tab may be put to sleep under memory pressure.
 - **The screen lock has not been exercised on a phone with a lock set.** The emulator has none; only the refusal path is tested.
 - **Android's backup is controlled by Android**, not by a paindu switch: it runs if the user has backup on for their Google account.
+- **paindu Search is only as broad as its sources.** Marginalia's index is deliberately small and favours the independent web, so common commercial queries can come back thin unless Mojeek or Brave is added. Marginalia's shared key is sometimes busy. Quality signals are lists kept by people, applied to whole sites; a page isn't loaded or analysed before it's ranked, so a good page on a flagged site is treated like the site.
 - **Third-party test is approximate.** Without the full Public Suffix List, unusual country-code domains may be treated as the same site, which means not blocked.
 
 ### Build

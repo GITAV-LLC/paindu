@@ -45,6 +45,8 @@ class SmokeTest {
         val lists = File(context.filesDir, "lists")
         lists.mkdirs()
         File(lists, "urlhaus.txt").writeText("malware-site.test\n")
+        // One made-up site on the AI-slop list, for paindu Search.
+        File(lists, "bad-websites.txt").writeText("slop.example\n")
         // Most tests start past the walkthrough, with every plugin switched on.
         launch(setupDone = true, plugins = listOf("whush", "history", "care"))
     }
@@ -287,6 +289,86 @@ class SmokeTest {
         // Switching the plugin off deletes what it kept.
         onActivity { it.browser.setPlugin("history", false) }
         assertTrue(onActivity { it.settings.history.isEmpty() })
+    }
+
+    /** A search source that answers from a fixed list, so the test needs no network. */
+    private class FakeSource(override val id: String, private val urls: List<Pair<String, String>>) :
+        org.gitav.paindu.search.SearchSource {
+        override val name = id.replaceFirstChar { it.uppercase() }
+        override fun search(query: String, language: String) = urls.mapIndexed { i, (url, title) ->
+            org.gitav.paindu.search.RawResult(id, url, title, "About $title.", i)
+        }
+    }
+
+    @Test
+    fun painduSearchRanksIndependentResultsAndKeepsOtherEngines() {
+        launch(setupDone = true, plugins = listOf("search"))
+        waitFor("block lists loaded") { it.shield.totalDomains > 0 }
+        onActivity { a ->
+            a.settings.chooseSearchEngine("paindu")
+            a.browser.search.sourcesOverride = listOf(
+                FakeSource(
+                    "marginalia",
+                    listOf(
+                        "https://tea.example/guide" to "Green tea guide",
+                        "https://big.example/1" to "Big site one",
+                        "https://big.example/2" to "Big site two",
+                        "https://big.example/3" to "Big site three",
+                        "https://slop.example/tea" to "Ten amazing tea facts",
+                        "https://malware-site.test/tea" to "Free tea",
+                    ),
+                ),
+                FakeSource("wikipedia", listOf("https://en.wikipedia.org/wiki/Green_tea" to "Green tea")),
+            )
+        }
+        onActivity { it.browser.load(it.browser.current!!, "green tea") }
+        waitFor("search results") { it.browser.current!!.search?.output != null && it.browser.current!!.search?.loading == false }
+
+        val out = onActivity { it.browser.current!!.search!!.output!! }
+        val sites = out.results.map { it.site }
+        assertEquals("at most two results per site: $sites", 2, sites.count { it == "big.example" })
+        assertEquals(1, out.results.first { it.site == "big.example" && it.moreFromSite.isNotEmpty() }.moreFromSite.size)
+        assertFalse("AI-slop site hidden: $sites", "slop.example" in sites)
+        assertEquals(1, out.hiddenSlop.size)
+        assertEquals(1, out.hiddenMalware)
+        compose.onNodeWithText("Green tea guide").assertExists()
+        compose.onNodeWithText("Encyclopedia").performScrollTo().assertExists()
+        compose.onNodeWithText("1 more from big.example").performScrollTo().assertExists()
+        compose.onNodeWithText("Show the flagged results").performScrollTo().assertExists()
+        compose.onNodeWithText("DuckDuckGo").performScrollTo().assertExists()
+        // The address bar shows the search, and nothing was typed into history.
+        assertTrue(onActivity { it.settings.history.isEmpty() })
+        compose.mainClock.advanceTimeBy(500)
+        shot("30-search-results")
+
+        // "Never show" a site: it leaves the results without asking the sources again.
+        onActivity { a -> a.browser.search.setSiteRule(a.browser.current!!.search!!, "big.example", SiteRule.NEVER) }
+        assertFalse(onActivity { a -> a.browser.current!!.search!!.output!!.results.any { it.site == "big.example" } })
+        onActivity { it.settings.setSiteRule("big.example", SiteRule.NONE) }
+
+        // Back from a page opened from the results returns to the results.
+        onActivity { it.browser.openResult(it.browser.current!!, "https://tea.example/guide") }
+        assertTrue(onActivity { it.browser.current!!.search == null })
+        onActivity { it.browser.back(it.browser.current!!) }
+        assertEquals("green tea", onActivity { it.browser.current!!.search?.query })
+
+        // The other search engines are all still there, and paindu Search is one choice among them.
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Browsing").performScrollTo().performClick()
+        compose.onNodeWithText("paindu Search (independent sources, ranked for quality)").performScrollTo().assertExists()
+        compose.onNodeWithText("Google").performScrollTo().assertExists()
+        shot("31-settings-search-engines")
+        compose.onNodeWithContentDescription("Back to the browser").performClick()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Plugins").performClick()
+        compose.onNodeWithText("Use paindu Search").performScrollTo().assertExists()
+        compose.onNodeWithText("Hide sites flagged as AI or spam").performScrollTo()
+        shot("32-plugins-search")
+
+        // With the plugin off, typed searches go to the fallback engine again.
+        onActivity { it.browser.setPlugin("search", false) }
+        assertFalse(onActivity { it.settings.usesPainduSearch() })
     }
 
     /** Saves a half-size screenshot where the build collects extra test output. */

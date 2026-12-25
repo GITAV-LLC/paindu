@@ -31,6 +31,7 @@ class ShieldEngine(private val context: Context, private val settings: Settings)
     @Volatile private var ads: Set<String> = emptySet()
     @Volatile private var trackers: Set<String> = emptySet()
     @Volatile private var malware: Set<String> = emptySet()
+    @Volatile private var slop: Set<String> = emptySet()
     private val allowedThisSession: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     var stats by mutableStateOf<Map<String, ListStat>>(emptyMap())
@@ -64,6 +65,15 @@ class ShieldEngine(private val context: Context, private val settings: Settings)
         if (settings.trackers.value && FilterLists.hostInSet(requestHost, trackers)) return true
         return false
     }
+
+    // ---- for ranking paindu Search results (never used for blocking)
+
+    fun isSlopSite(host: String): Boolean = FilterLists.hostInSet(host, slop)
+
+    fun isAdOrTrackerSite(host: String): Boolean =
+        FilterLists.hostInSet(host, ads) || FilterLists.hostInSet(host, trackers)
+
+    fun isMalwareSite(host: String): Boolean = FilterLists.hostInSet(host, malware)
 
     /** Used to close pop-up tabs that land on an ad or malware domain. */
     fun isPopupTarget(host: String): Boolean =
@@ -143,6 +153,7 @@ class ShieldEngine(private val context: Context, private val settings: Settings)
         ads = byCategory[FilterLists.ADS] ?: emptySet()
         trackers = byCategory[FilterLists.TRACKERS] ?: emptySet()
         malware = byCategory[FilterLists.MALWARE] ?: emptySet()
+        slop = byCategory[FilterLists.SLOP] ?: emptySet()
         totalDomains = ads.size + trackers.size + malware.size
         stats = newStats
     }

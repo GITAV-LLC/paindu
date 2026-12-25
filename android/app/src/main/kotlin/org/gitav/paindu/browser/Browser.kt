@@ -46,6 +46,9 @@ import org.gitav.paindu.MainActivity
 import org.gitav.paindu.Settings
 import org.gitav.paindu.care.Signatures
 import org.gitav.paindu.plugins.Plugins
+import org.gitav.paindu.SearchEngine
+import org.gitav.paindu.search.PainduSearch
+import org.gitav.paindu.search.SearchSession
 import org.gitav.paindu.shield.FilterLists
 import org.gitav.paindu.shield.ShieldEngine
 import org.json.JSONArray
@@ -78,7 +81,13 @@ class Tab(val id: Int, val whush: Boolean = false) {
     var canForward by mutableStateOf(false)
     var reader by mutableStateOf(false)
 
-    val isHome: Boolean get() = url.isEmpty()
+    /** paindu Search results being shown in this tab, in place of its page. */
+    var search by mutableStateOf<SearchSession?>(null)
+
+    /** The results a page was opened from, so Back can return to them. */
+    var lastSearch: SearchSession? = null
+
+    val isHome: Boolean get() = url.isEmpty() && search == null
 
     // Read from WebView's background threads.
     @Volatile var pageHost: String = ""
@@ -107,6 +116,7 @@ class Browser(
     signatures: Signatures,
 ) {
     val tabs = mutableStateListOf<Tab>()
+    val search = PainduSearch(activity.applicationContext, settings, shield)
     var currentIndex by mutableIntStateOf(0)
         private set
     val current: Tab? get() = tabs.getOrNull(currentIndex)
@@ -388,15 +398,58 @@ class Browser(
         val lower = t.lowercase()
         if (lower.startsWith("http://") || lower.startsWith("https://")) return t
         if (lower.startsWith("about:")) return HOME
-        val looksLikeAddress = !t.contains(' ') && !t.contains("://") &&
-            (t.contains('.') || lower == "localhost" || lower.startsWith("localhost:"))
-        if (looksLikeAddress) return "https://$t"
+        if (looksLikeAddress(t)) return "https://$t"
         return settings.searchPrefix() + URLEncoder.encode(t, "UTF-8")
     }
 
+    private fun looksLikeAddress(t: String): Boolean {
+        val lower = t.lowercase()
+        return !t.contains(' ') && !t.contains("://") &&
+            (t.contains('.') || lower == "localhost" || lower.startsWith("localhost:"))
+    }
+
+    /** True when what was typed is a search rather than an address. */
+    private fun isSearch(input: String): Boolean {
+        val t = input.trim()
+        val lower = t.lowercase()
+        return t.isNotEmpty() && !lower.startsWith("http://") && !lower.startsWith("https://") &&
+            !lower.startsWith("about:") && !looksLikeAddress(t)
+    }
+
     fun load(tab: Tab, input: String) {
+        if (settings.usesPainduSearch() && isSearch(input)) {
+            showSearch(tab, input.trim())
+            return
+        }
+        tab.search?.let { search.forget(it) }
+        tab.search = null
         val url = toUrl(input)
         if (url == HOME) goHome(tab) else pageOf(tab).loadUrl(url)
+    }
+
+    // ------------------------------------------------------------ paindu Search
+
+    /** Show paindu Search's own results for [query] in this tab. */
+    fun showSearch(tab: Tab, query: String) {
+        tab.search?.let { search.forget(it) }
+        val session = SearchSession(query)
+        tab.search = session
+        tab.lastSearch = null
+        scope.launch { search.run(session) }
+    }
+
+    /** Open a result. Back from that page returns to the results. */
+    fun openResult(tab: Tab, url: String) {
+        tab.lastSearch = tab.search
+        tab.search = null
+        pageOf(tab).loadUrl(url)
+    }
+
+    /** Run the same search with one of the other search engines. */
+    fun searchElsewhere(tab: Tab, query: String, engine: SearchEngine) {
+        tab.lastSearch = tab.search
+        tab.search = null
+        pageOf(tab).loadUrl(engine.prefix + URLEncoder.encode(query, "UTF-8"))
     }
 
     fun goHome(tab: Tab) {
@@ -407,13 +460,33 @@ class Browser(
         tab.asleep = false
         tab.crashed = false
         tab.saved = null
+        tab.search?.let { search.forget(it) }
+        tab.search = null
+        tab.lastSearch?.let { search.forget(it) }
+        tab.lastSearch = null
         // A blank tab needs no page at all. Let any callback that led here finish first.
         main.post { if (tab.isHome) destroy(tab) }
     }
 
     fun back(tab: Tab) {
+        // From results: back to the page underneath, if there is one.
+        if (tab.search != null) {
+            if (tab.url.isEmpty()) goHome(tab) else {
+                tab.search?.let { search.forget(it) }
+                tab.search = null
+            }
+            return
+        }
         val wv = tab.view
-        if (wv != null && wv.canGoBack()) wv.goBack() else goHome(tab)
+        val previous = tab.lastSearch
+        when {
+            wv != null && wv.canGoBack() -> wv.goBack()
+            previous != null -> {
+                tab.lastSearch = null
+                tab.search = previous
+            }
+            else -> goHome(tab)
+        }
     }
 
     /** Re-apply settings that are baked into each tab (page script, text size, Safe Browsing). */

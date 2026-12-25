@@ -23,6 +23,9 @@ object FilterLists {
     const val TRACKERS = "trackers"
     const val MALWARE = "malware"
 
+    /** Sites flagged as AI-generated or spam. Not blocked: used only to rank paindu Search results. */
+    const val SLOP = "slop"
+
     val LISTS = listOf(
         FilterList(
             "easylist", ADS, "EasyList",
@@ -48,6 +51,16 @@ object FilterLists {
             "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/badware.txt",
             "abp", "GPLv3",
         ),
+        FilterList(
+            "bad-websites", SLOP, "BadWebsiteBlocklist (AI spam and misleading sites)",
+            "https://raw.githubusercontent.com/popcar2/BadWebsiteBlocklist/main/uBlacklist.txt",
+            "ublacklist", "CC0",
+        ),
+        FilterList(
+            "huge-ai", SLOP, "Huge AI Blocklist (sites full of AI-generated content)",
+            "https://raw.githubusercontent.com/laylavish/uBlockOrigin-HUGE-AI-Blocklist/main/list_uBlacklist.txt",
+            "ublacklist", "CC0",
+        ),
     )
 
     private val DOMAIN_RE =
@@ -55,6 +68,8 @@ object FilterLists {
     private val ABP_RE = Regex("^\\|\\|([a-z0-9.-]+)\\^(?:\\$(.*))?$", RegexOption.IGNORE_CASE)
     private val HOSTS_IP_RE = Regex("^(0\\.0\\.0\\.0|127\\.0\\.0\\.1|::1?|::)$")
     private val SPACE_RE = Regex("\\s+")
+    // uBlacklist whole-site rules: *://*.example.com/* or *://example.com/*
+    private val UBL_RE = Regex("^\\*://(?:\\*\\.)?([a-z0-9.-]+)/\\*$", RegexOption.IGNORE_CASE)
 
     // ABP options that don't narrow which pages a rule applies to; anything else
     // (domain=, ~third-party, redirect=, removeparam=, csp=, popup, ...) is skipped.
@@ -75,6 +90,13 @@ object FilterLists {
         for (raw in lines) {
             val line = raw.trim()
             if (line.isEmpty() || line[0] == '!' || line[0] == '#' || line[0] == '[') continue
+            if (format == "ublacklist") {
+                // Only whole-site rules; path patterns and regular expressions are skipped.
+                val m = UBL_RE.matchEntire(line) ?: continue
+                val host = m.groupValues[1].lowercase().removeSuffix(".")
+                if (isDomain(host)) out.add(host)
+                continue
+            }
             if (format == "hosts") {
                 val parts = line.split(SPACE_RE)
                 if (parts.size < 2) continue

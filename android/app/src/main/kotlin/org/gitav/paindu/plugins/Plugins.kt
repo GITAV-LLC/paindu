@@ -27,6 +27,7 @@ object Plugins {
     const val WHUSH = "whush"
     const val HISTORY = "history"
     const val CARE = "care"
+    const val SEARCH = "search"
     const val PASSWORDS = "passwords"
     const val VPN = "vpn"
 
@@ -50,6 +51,20 @@ object Plugins {
                 "left off on the home screen.\n\n" +
                 "History stays on this phone. Switching the plugin off deletes it.",
             R.drawable.ic_history,
+        ),
+        Plugin(
+            SEARCH, "paindu Search",
+            "Results from independent sources, ranked for quality on your phone.",
+            "paindu Search asks independent search indexes directly from your phone: Marginalia " +
+                "(the small, independent web) and Wikipedia, plus Mojeek and Brave if you add your " +
+                "own keys. paindu then ranks the results on the phone: the same page found by several " +
+                "sources counts for more, no site gets more than two places, sites on community lists " +
+                "of AI-generated spam are hidden or labelled, advertising and tracking sites move " +
+                "down, and malware sites are removed. Nothing is written by AI.\n\n" +
+                "Your searches go straight to those services, which see your query and IP address as " +
+                "any search engine does. GITAV has no server in between and sees nothing. Your other " +
+                "search engines stay available.",
+            R.drawable.ic_search_quality,
         ),
         Plugin(
             CARE, "Device care",

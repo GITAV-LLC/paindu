@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **paindu, by GITAV LLC**
-Effective 22 November 2026
+Effective 25 December 2026
 
 The short version: **paindu does not collect, store or share any information about you.** There are no accounts, no analytics, no advertising and no tracking. GITAV has no servers for paindu and receives nothing from it.
 
@@ -21,6 +21,12 @@ These are kept in the app's private storage, on your device only. Clearing the a
 - **History**, only if you switch the History plugin on. Without it paindu keeps no history. Switching it off deletes it.
 - **Website data**: cookies, cache and site storage, as in any browser. **Settings › Privacy › Clear browsing data** removes them. Third-party cookies are refused.
 - **The downloaded block lists and malware signatures.**
+
+## paindu Search
+
+paindu Search is off unless you switch the plugin on and choose it as your search engine. When you search with it, paindu sends your search words straight from your phone to the sources you have switched on: Marginalia (api2.marginalia-search.com) and Wikipedia (your language's wikipedia.org), and Mojeek (api.mojeek.com) or Brave (api.search.brave.com) only if you added your own key for them. Each service sees the search, your IP address and the time, as any search engine does, under its own privacy policy. GITAV has no server in between and receives nothing.
+
+Results are merged and ranked on your phone. Searches are not added to history. Your API keys are kept on the phone only, in a file that is left out of Android's backup. The sites you choose to rank higher or never show are saved with your settings.
 
 ## whush tabs
 
@@ -48,7 +54,8 @@ paindu cannot stop, change or clean other apps, and does not try to. It shows wh
 
 Apart from loading the websites you visit:
 
-- **Block lists**, at most once a day while the app is open, and when you press **Update now**: public lists from easylist.to, raw.githubusercontent.com, pgl.yoyo.org and urlhaus.abuse.ch.
+- **Block lists**, at most once a day while the app is open, and when you press **Update now**: public lists from easylist.to, raw.githubusercontent.com, pgl.yoyo.org and urlhaus.abuse.ch. These include two lists of AI-spam sites, used only to rank paindu Search results.
+- **Searches**, only with paindu Search, as described above.
 - **Malware signatures**, only when you press the button in Device care: one file from `github.com` (the paindu repository's releases), built from the abuse.ch MalwareBazaar database.
 
 These are ordinary file downloads. Those servers can see your IP address and the time of the request, as any web server can. paindu sends them nothing else. Files and apps are checked by comparing fingerprints on your phone; no file, fingerprint or app name is uploaded.

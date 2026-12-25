@@ -32,7 +32,14 @@ val SEARCH_ENGINES = listOf(
     SearchEngine("bing", "Bing", "https://www.bing.com/search?q="),
     SearchEngine("brave", "Brave Search", "https://search.brave.com/search?q="),
     SearchEngine("startpage", "Startpage", "https://www.startpage.com/do/search?q="),
+    // Results shown inside paindu, from independent sources ranked on the phone. Needs the Search plugin.
+    SearchEngine(PAINDU_SEARCH, "paindu Search", ""),
 )
+
+const val PAINDU_SEARCH = "paindu"
+
+/** How the user wants a site treated in paindu Search. */
+enum class SiteRule { NONE, ALWAYS, NEVER }
 
 /** Everything paindu remembers. It all lives in the app's private storage on this phone. */
 class Settings(context: Context) {
@@ -72,8 +79,37 @@ class Settings(context: Context) {
         prefs.edit().putString("searchEngine", id).apply()
     }
 
+    /** The address prefix for web searches. paindu Search has none, so DuckDuckGo stands in. */
     fun searchPrefix(): String =
-        (SEARCH_ENGINES.firstOrNull { it.id == searchEngine } ?: SEARCH_ENGINES[0]).prefix
+        (SEARCH_ENGINES.firstOrNull { it.id == searchEngine && it.prefix.isNotEmpty() } ?: SEARCH_ENGINES[0]).prefix
+
+    /** True when typed searches should open paindu Search's own results. */
+    fun usesPainduSearch(): Boolean = searchEngine == PAINDU_SEARCH && pluginOn(Plugins.SEARCH)
+
+    // ---- paindu Search
+    val searchMarginalia = BoolPref(prefs, "search.marginalia", true)
+    val searchWikipedia = BoolPref(prefs, "search.wikipedia", true)
+    val searchMojeek = BoolPref(prefs, "search.mojeek", true)
+    val searchBrave = BoolPref(prefs, "search.brave", true)
+    val hideSlop = BoolPref(prefs, "search.hideSlop", true)
+
+    var alwaysSites by mutableStateOf(prefs.getStringSet("search.always", null)?.toSet() ?: emptySet())
+        private set
+    var neverSites by mutableStateOf(prefs.getStringSet("search.never", null)?.toSet() ?: emptySet())
+        private set
+
+    fun siteRule(site: String): SiteRule = when (site) {
+        in alwaysSites -> SiteRule.ALWAYS
+        in neverSites -> SiteRule.NEVER
+        else -> SiteRule.NONE
+    }
+
+    fun setSiteRule(site: String, rule: SiteRule) {
+        if (site.isEmpty()) return
+        alwaysSites = if (rule == SiteRule.ALWAYS) alwaysSites + site else alwaysSites - site
+        neverSites = if (rule == SiteRule.NEVER) neverSites + site else neverSites - site
+        prefs.edit().putStringSet("search.always", alwaysSites).putStringSet("search.never", neverSites).apply()
+    }
 
     /** Page text size in percent, applied on top of the phone's own font size setting. */
     var textScale by mutableIntStateOf(prefs.getInt("textScale", 100))

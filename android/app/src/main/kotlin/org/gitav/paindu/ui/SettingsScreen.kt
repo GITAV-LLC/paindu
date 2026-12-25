@@ -49,7 +49,9 @@ import org.gitav.paindu.BoolPref
 import org.gitav.paindu.BuildConfig
 import org.gitav.paindu.MainActivity
 import org.gitav.paindu.R
+import org.gitav.paindu.PAINDU_SEARCH
 import org.gitav.paindu.SEARCH_ENGINES
+import org.gitav.paindu.plugins.Plugins
 import org.gitav.paindu.shield.FilterLists
 import kotlin.math.roundToInt
 
@@ -67,6 +69,10 @@ private val CREDITS = listOf(
     Credit("uBlock Origin uAssets", "GPLv3", "Badware risks list", "https://github.com/uBlockOrigin/uAssets"),
     Credit("abuse.ch MalwareBazaar", "CC0", "Malware file signatures", "https://bazaar.abuse.ch/"),
     Credit("Material Symbols", "Apache 2.0", "Icons", "https://fonts.google.com/icons"),
+    Credit("Marginalia Search", "AGPLv3 (service)", "Independent small-web results in paindu Search", "https://marginalia-search.com/"),
+    Credit("Wikipedia", "CC BY-SA", "Encyclopedia results in paindu Search", "https://www.wikipedia.org/"),
+    Credit("BadWebsiteBlocklist (popcar2)", "CC0", "AI-spam and misleading sites list", "https://github.com/popcar2/BadWebsiteBlocklist"),
+    Credit("Huge AI Blocklist (laylavish)", "CC0", "Sites full of AI-generated content", "https://github.com/laylavish/uBlockOrigin-HUGE-AI-Blocklist"),
     Credit("Hypatia (Divested Computing)", "AGPLv3, design reference only", "Showed that hash-based scanning works on a phone", "https://github.com/Divested-Mobile/Hypatia"),
 )
 
@@ -208,7 +214,11 @@ private fun BrowsingTab(activity: MainActivity) {
     SectionCard("Search engine", rememberVectorPainter(Icons.Filled.Search)) {
         Muted("Used when you type words instead of a web address.")
         for (engine in SEARCH_ENGINES) {
-            OptionRow(engine.name, settings.searchEngine == engine.id) { settings.chooseSearchEngine(engine.id) }
+            if (engine.id == PAINDU_SEARCH && !settings.pluginOn(Plugins.SEARCH)) continue
+            OptionRow(
+                if (engine.id == PAINDU_SEARCH) "paindu Search (independent sources, ranked for quality)" else engine.name,
+                settings.searchEngine == engine.id,
+            ) { settings.chooseSearchEngine(engine.id) }
         }
     }
 

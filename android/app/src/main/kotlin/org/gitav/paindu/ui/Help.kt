@@ -56,6 +56,22 @@ object Help {
             "those apps have to start from scratch next time. So paindu has no memory booster. " +
             "If the phone feels slow, the usual causes are nearly full storage or one misbehaving " +
             "app, and both are shown here."
+    const val SEARCH_HIDDEN =
+        "paindu Search leaves out results from malware and scam sites (Shield's lists) and from " +
+            "sites you chose never to show. Sites on two community lists of AI-generated spam and " +
+            "misleading sites (BadWebsiteBlocklist and the Huge AI Blocklist, both public domain) are " +
+            "hidden too, or shown lower with a warning if you prefer. These lists are kept by people, " +
+            "not by AI, and can be wrong: you can always show what was left out."
+    const val SEARCH_MARGINALIA =
+        "Marginalia is an independent, open-source search engine that favours small, text-heavy, " +
+            "non-commercial sites. Its shared key is free but sometimes busy; a free personal key for " +
+            "non-commercial use avoids that."
+    const val SEARCH_MOJEEK =
+        "Mojeek runs its own crawler and index of billions of pages, independent of Google and Bing. " +
+            "Its API is paid per search. Your key stays on this phone and goes only to Mojeek."
+    const val SEARCH_BRAVE =
+        "Brave Search runs the largest independent index. Its API is paid per search, with a monthly " +
+            "free credit. Your key stays on this phone and goes only to Brave."
     const val RESTORE = "When you open paindu, bring back the tabs you had open last time."
     const val APP_LOCK =
         "paindu shows Android's own unlock prompt, so it accepts whatever unlocks your phone: " +

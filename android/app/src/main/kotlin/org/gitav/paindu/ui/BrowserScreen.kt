@@ -233,6 +233,7 @@ fun BrowserScreen(
                     focusManager.clearFocus()
                     browser.load(tab, url)
                 }
+                tab.search != null -> SearchResults(tab, tab.search!!, browser, settings)
                 tab.isHome && tab.whush -> WhushHome()
                 tab.isHome -> HomePage(
                     settings, shield, openCare, openPlugins,
@@ -345,8 +346,9 @@ private fun AddressField(
     val focusManager = LocalFocusManager.current
 
     // Show the page's address unless the user is in the middle of typing.
-    LaunchedEffect(tab.id, tab.url, focused) {
-        if (!focused) value = TextFieldValue(tab.url)
+    val shown = tab.search?.query ?: tab.url
+    LaunchedEffect(tab.id, shown, focused) {
+        if (!focused) value = TextFieldValue(shown)
     }
 
     Surface(
@@ -405,7 +407,7 @@ private fun BrowserMenu(
     share: () -> Unit,
 ) {
     DropdownMenu(expanded = open, onDismissRequest = close) {
-        val onPage = !tab.isHome
+        val onPage = tab.url.isNotEmpty() && tab.search == null
         Row(Modifier.padding(horizontal = 4.dp)) {
             IconButton(enabled = tab.canBack, onClick = { close(); tab.view?.goBack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")

@@ -31,6 +31,7 @@ Defined in [`android/app/src/main/kotlin/org/gitav/paindu/plugins/Plugins.kt`](a
 | id | Name | Status |
 |---|---|---|
 | `whush` | whush: private tabs in a separate compartment that is wiped when they close | Available |
+| `search` | paindu Search: independent sources ranked for quality on the phone | Available |
 | `history` | History, address-bar suggestions, "continue where you left off" | Available |
 | `care` | Device care | Available |
 | `passwords` | Encrypted password vault | Planned |

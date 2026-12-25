@@ -84,6 +84,9 @@ private fun PluginCard(activity: MainActivity, plugin: Plugin, openCare: () -> U
                 toBrowser()
             }) { Text("Open a whush tab") }
         }
+        if (on && plugin.id == Plugins.SEARCH) {
+            SearchPluginSettings(browser.search, settings)
+        }
         if (on && plugin.id == Plugins.HISTORY) {
             Muted("%,d pages remembered. Find them under History in the browser menu.".format(settings.history.size))
         }
