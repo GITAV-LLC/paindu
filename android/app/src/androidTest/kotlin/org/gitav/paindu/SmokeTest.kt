@@ -303,6 +303,8 @@ class SmokeTest {
         }
     }
 
+    private var testWebView: android.webkit.WebView? = null
+
     @Test
     fun googleWebOnlyHidesSponsoredAndFlaggedResults() {
         launch(setupDone = true)
@@ -323,7 +325,10 @@ class SmokeTest {
             </div></div></body></html>"""
         val state = java.util.concurrent.atomic.AtomicReference<String>()
         onActivity { a ->
+            // Held by the test and placed on screen, so it loads like a real tab and isn't collected.
             val wv = android.webkit.WebView(a)
+            testWebView = wv
+            a.addContentView(wv, android.view.ViewGroup.LayoutParams(400, 800))
             wv.settings.javaScriptEnabled = true
             wv.webViewClient = object : android.webkit.WebViewClient() {
                 override fun onPageFinished(view: android.webkit.WebView, url: String?) {
@@ -399,7 +404,6 @@ class SmokeTest {
         compose.onNodeWithText("Show all 12").performScrollTo().assertExists()
         compose.mainClock.advanceTimeBy(500)
         shot("33-search-references")
-        compose.onNodeWithText("Green tea guide").performScrollTo()
 
         // "Never show" a site: it leaves the results without asking the sources again.
         onActivity { a -> a.browser.search.setSiteRule(a.browser.current!!.search!!, "big.example", SiteRule.NEVER) }
