@@ -62,6 +62,19 @@ object Help {
             "misleading sites (BadWebsiteBlocklist and the Huge AI Blocklist, both public domain) are " +
             "hidden too, or shown lower with a warning if you prefer. These lists are kept by people, " +
             "not by AI, and can be wrong: you can always show what was left out."
+    const val SEARCH_REFERENCES =
+        "When paindu Search finds a Wikipedia article, paindu reads that article's reference list: " +
+            "the sources its editors cited. Each is shown as the article gives it, with a link to the " +
+            "source itself (its DOI where there is one), PubMed for medical papers, and an archived copy " +
+            "when the article lists one. Results that the article cites get a \"Cited by Wikipedia\" " +
+            "note and move up a little. A short or poorly sourced article has few or weak references, " +
+            "and paindu doesn't hide that. Many journal articles are behind a paywall."
+    const val GOOGLE_WEB =
+        "Opens Google in its own \"Web\" view, which leaves out AI Overviews, knowledge panels and " +
+            "other boxes Google adds. Shield also hides Google's Sponsored results, and hides or labels " +
+            "results from sites on the AI-spam lists. Google shows 10 results at a time; its \"More " +
+            "results\" button still works. Google changes its pages often, so some of this may slip " +
+            "through until paindu is updated."
     const val SEARCH_MARGINALIA =
         "Marginalia is an independent, open-source search engine that favours small, text-heavy, " +
             "non-commercial sites. Its shared key is free but sometimes busy; a free personal key for " +

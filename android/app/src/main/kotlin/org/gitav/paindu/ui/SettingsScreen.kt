@@ -69,6 +69,7 @@ private val CREDITS = listOf(
     Credit("uBlock Origin uAssets", "GPLv3", "Badware risks list", "https://github.com/uBlockOrigin/uAssets"),
     Credit("abuse.ch MalwareBazaar", "CC0", "Malware file signatures", "https://bazaar.abuse.ch/"),
     Credit("Material Symbols", "Apache 2.0", "Icons", "https://fonts.google.com/icons"),
+    Credit("jsoup", "MIT", "Reads Wikipedia reference lists", "https://jsoup.org/"),
     Credit("Marginalia Search", "AGPLv3 (service)", "Independent small-web results in paindu Search", "https://marginalia-search.com/"),
     Credit("Wikipedia", "CC BY-SA", "Encyclopedia results in paindu Search", "https://www.wikipedia.org/"),
     Credit("BadWebsiteBlocklist (popcar2)", "CC0", "AI-spam and misleading sites list", "https://github.com/popcar2/BadWebsiteBlocklist"),
@@ -212,7 +213,10 @@ private fun BrowsingTab(activity: MainActivity) {
     }
 
     SectionCard("Search engine", rememberVectorPainter(Icons.Filled.Search)) {
-        Muted("Used when you type words instead of a web address.")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Muted("Used when you type words instead of a web address.") }
+            InfoButton("Google, web only", Help.GOOGLE_WEB)
+        }
         for (engine in SEARCH_ENGINES) {
             if (engine.id == PAINDU_SEARCH && !settings.pluginOn(Plugins.SEARCH)) continue
             OptionRow(

@@ -21,6 +21,7 @@ enum class Badge(val label: String) {
     AI_FLAGGED("Flagged as AI or spam"),
     AD_SITE("Advertising or tracking site"),
     TRUSTED("A site you rank higher"),
+    CITED("Cited by Wikipedia"),
 }
 
 data class RankedResult(
@@ -48,6 +49,8 @@ class RankRules(
     val slopMode: SlopMode = SlopMode.HIDE,
     val perSite: Int = 2,
     val sourceWeights: Map<String, Double> = emptyMap(),
+    /** Pages cited by the Wikipedia article for this search, as [Ranker.normalize] keys. */
+    val cited: Set<String> = emptySet(),
 )
 
 data class RankOutput(
@@ -115,6 +118,10 @@ object Ranker {
             if (acc.sources.size > 1) badges.add(Badge.SEVERAL_SOURCES)
             if ("marginalia" in acc.sources) badges.add(Badge.SMALL_WEB)
             if ("wikipedia" in acc.sources) badges.add(Badge.ENCYCLOPEDIA)
+            if (key in rules.cited) {
+                score *= 1.3
+                badges.add(Badge.CITED)
+            }
             if (FilterLists.hostInSet(host, rules.always)) {
                 score *= 2.0
                 badges.add(Badge.TRUSTED)

@@ -61,6 +61,8 @@ import org.gitav.paindu.browser.Browser
 import org.gitav.paindu.browser.Tab
 import org.gitav.paindu.search.Badge
 import org.gitav.paindu.search.PainduSearch
+import org.gitav.paindu.search.Ranker
+import org.gitav.paindu.search.WikiReferences
 import org.gitav.paindu.search.RankedResult
 import org.gitav.paindu.search.SearchSession
 
@@ -100,10 +102,14 @@ fun SearchResults(tab: Tab, session: SearchSession, browser: Browser, settings: 
                     "${output.results.size + output.results.sumOf { it.moreFromSite.size }} results",
                 )
             }
+            val refs = session.references
             for (result in output.results) {
                 ResultCard(result, onOpen = { browser.openResult(tab, it) }, onRule = { site, rule ->
                     browser.search.setSiteRule(session, site, rule)
                 })
+                if (refs != null && Ranker.normalize(result.url) == Ranker.normalize(refs.articleUrl)) {
+                    ReferencesCard(refs) { browser.openResult(tab, it) }
+                }
             }
 
             val hiddenNotes = buildList {
@@ -225,6 +231,47 @@ private fun ResultCard(result: RankedResult, onOpen: (String) -> Unit, onRule: (
     }
 }
 
+/** The sources a Wikipedia article cites, shown under that article's result. */
+@Composable
+private fun ReferencesCard(refs: WikiReferences, onOpen: (String) -> Unit) {
+    var all by remember { mutableStateOf(false) }
+    val shown = if (all) refs.references else refs.references.take(10)
+    SectionCard("Sources cited by this article", painterResource(R.drawable.ic_book), Help.SEARCH_REFERENCES) {
+        Muted("${refs.references.size} sources cited in Wikipedia's article “${refs.article}”, as the article lists them.")
+        for ((index, ref) in shown.withIndex()) {
+            if (index > 0) RowDivider()
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    listOfNotNull(ref.kind, ref.year).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(ref.title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (ref.text != ref.title) {
+                    Text(ref.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ref.link?.let { link ->
+                        OutlinedButton(onClick = { onOpen(link) }) {
+                            Text(if (link.contains("doi.org")) "Open (DOI)" else if (link == ref.pubmed) "PubMed" else "Open")
+                        }
+                    }
+                    if (ref.pubmed != null && ref.pubmed != ref.link) {
+                        TextButton(onClick = { onOpen(ref.pubmed) }) { Text("PubMed") }
+                    }
+                    ref.archive?.let { a -> TextButton(onClick = { onOpen(a) }) { Text("Archived copy") } }
+                }
+                if (ref.link == null && ref.archive == null) Muted("No link given; often a printed book.")
+            }
+        }
+        if (refs.references.size > 10) {
+            OutlinedButton(onClick = { all = !all }) {
+                Text(if (all) "Show fewer" else "Show all ${refs.references.size}")
+            }
+        }
+    }
+}
+
 @Composable
 private fun BadgeChip(badge: Badge) {
     val warn = badge == Badge.AI_FLAGGED || badge == Badge.AD_SITE
@@ -241,7 +288,7 @@ private fun BadgeChip(badge: Badge) {
 
 /** The paindu Search section of the Plugins screen, shown when the plugin is on. */
 @Composable
-fun SearchPluginSettings(search: PainduSearch, settings: Settings) {
+fun SearchPluginSettings(search: PainduSearch, settings: Settings, onChanged: () -> Unit = {}) {
     var keyFor by remember { mutableStateOf<String?>(null) }
 
     if (settings.searchEngine == PAINDU_SEARCH) {
@@ -272,7 +319,10 @@ fun SearchPluginSettings(search: PainduSearch, settings: Settings) {
     SwitchRow(
         "Hide sites flagged as AI or spam",
         settings.hideSlop.value,
-        onChange = { settings.hideSlop.value = it },
+        onChange = {
+            settings.hideSlop.value = it
+            onChanged() // Google pages use the same choice
+        },
         detail = if (settings.hideSlop.value) "Hidden, with a count and a button to show them" else "Shown lower, with a warning label",
         help = Help.SEARCH_HIDDEN,
     )

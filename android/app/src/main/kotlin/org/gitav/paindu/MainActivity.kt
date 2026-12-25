@@ -98,7 +98,11 @@ class MainActivity : FragmentActivity() {
         // This only ever happens while the app is open; nothing is scheduled in the background.
         browser.scope.launch {
             shield.load()
-            if (settings.autoUpdate.value && shield.isStale()) shield.update()
+            browser.applySettings() // the Google tidy-up script carries the AI-spam list
+            if (settings.autoUpdate.value && shield.isStale()) {
+                shield.update()
+                browser.applySettings()
+            }
         }
 
         setContent {

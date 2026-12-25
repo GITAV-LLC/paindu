@@ -29,6 +29,8 @@ data class SearchEngine(val id: String, val name: String, val prefix: String)
 val SEARCH_ENGINES = listOf(
     SearchEngine("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q="),
     SearchEngine("google", "Google", "https://www.google.com/search?q="),
+    // Google's own "Web" view (udm=14): no AI Overview, knowledge panels or other inserted boxes.
+    SearchEngine("google-web", "Google, web only", "https://www.google.com/search?udm=14&q="),
     SearchEngine("bing", "Bing", "https://www.bing.com/search?q="),
     SearchEngine("brave", "Brave Search", "https://search.brave.com/search?q="),
     SearchEngine("startpage", "Startpage", "https://www.startpage.com/do/search?q="),

@@ -15,6 +15,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.gitav.paindu.care.Care
 import org.gitav.paindu.care.HashDb
+import org.gitav.paindu.search.Badge
+import org.gitav.paindu.search.WikiReferences
+import org.gitav.paindu.search.WikiReferencesReader
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -301,6 +304,50 @@ class SmokeTest {
     }
 
     @Test
+    fun googleWebOnlyHidesSponsoredAndFlaggedResults() {
+        launch(setupDone = true)
+        waitFor("block lists loaded") { it.shield.totalDomains > 0 }
+        val js = onActivity { it.shield.googleScript() }
+        assertTrue("script carries the AI-spam list", js.contains("\"slop.example\""))
+        val prefix = onActivity { a ->
+            a.settings.chooseSearchEngine("google-web")
+            a.settings.searchPrefix()
+        }
+        assertTrue(prefix, prefix.contains("udm=14"))
+
+        val page = """<html><body><div id="search"><div id="rso">
+            <div class="MjjYud" id="ad"><div><span>Sponsored</span></div><a href="https://shop.example/">Buy tea</a></div>
+            <div class="MjjYud" id="ai"><div><h2>AI Overview</h2></div><p>Tea is…</p></div>
+            <div class="MjjYud" id="good"><a href="https://tea.example/guide">Green tea guide</a></div>
+            <div class="MjjYud" id="slop"><a href="/url?q=https://www.slop.example/tea&amp;sa=U">Ten amazing tea facts</a></div>
+            </div></div></body></html>"""
+        val state = java.util.concurrent.atomic.AtomicReference<String>()
+        onActivity { a ->
+            val wv = android.webkit.WebView(a)
+            wv.settings.javaScriptEnabled = true
+            wv.webViewClient = object : android.webkit.WebViewClient() {
+                override fun onPageFinished(view: android.webkit.WebView, url: String?) {
+                    view.evaluateJavascript(js, null)
+                    view.postDelayed({
+                        view.evaluateJavascript(
+                            "['ad','ai','good','slop'].map(function(i){return i+':'+getComputedStyle(document.getElementById(i)).display}).join(',')" +
+                                "+'|'+(document.querySelector('.paindu-banner')||{}).textContent",
+                        ) { state.set(it) }
+                    }, 800)
+                }
+            }
+            wv.loadDataWithBaseURL("https://www.google.com/search?q=tea", page, "text/html", "utf-8", null)
+        }
+        waitFor("google page checked") { state.get() != null }
+        val result = state.get()
+        assertTrue(result, result.contains("ad:none"))
+        assertTrue(result, result.contains("ai:none"))
+        assertTrue(result, result.contains("good:block"))
+        assertTrue(result, result.contains("slop:none"))
+        assertTrue(result, result.contains("paindu hid 1 result"))
+    }
+
+    @Test
     fun painduSearchRanksIndependentResultsAndKeepsOtherEngines() {
         launch(setupDone = true, plugins = listOf("search"))
         waitFor("block lists loaded") { it.shield.totalDomains > 0 }
@@ -320,6 +367,9 @@ class SmokeTest {
                 ),
                 FakeSource("wikipedia", listOf("https://en.wikipedia.org/wiki/Green_tea" to "Green tea")),
             )
+            a.browser.search.referencesOverride = { url, title ->
+                WikiReferences(title, url, WikiReferencesReader.parse(REFERENCES_HTML))
+            }
         }
         onActivity { it.browser.load(it.browser.current!!, "green tea") }
         waitFor("search results") { it.browser.current!!.search?.output != null && it.browser.current!!.search?.loading == false }
@@ -340,6 +390,16 @@ class SmokeTest {
         assertTrue(onActivity { it.settings.history.isEmpty() })
         compose.mainClock.advanceTimeBy(500)
         shot("30-search-results")
+
+        // The Wikipedia article's references appear under it, and the page it cites is marked and lifted.
+        waitFor("references read") { it.browser.current!!.search?.references != null }
+        val guide = onActivity { a -> a.browser.current!!.search!!.output!!.results.first { it.site == "tea.example" } }
+        assertTrue(Badge.CITED in guide.badges)
+        compose.onNodeWithText("Sources cited by this article").performScrollTo().assertExists()
+        compose.onNodeWithText("Show all 12").performScrollTo().assertExists()
+        compose.mainClock.advanceTimeBy(500)
+        shot("33-search-references")
+        compose.onNodeWithText("Green tea guide").performScrollTo()
 
         // "Never show" a site: it leaves the results without asking the sources again.
         onActivity { a -> a.browser.search.setSiteRule(a.browser.current!!.search!!, "big.example", SiteRule.NEVER) }
@@ -544,3 +604,20 @@ class SmokeTest {
         assertTrue(Care.scanApps(context, nothingListed) { _, _ -> }.isEmpty())
     }
 }
+
+/** A Wikipedia reference list of 12 sources: one cited web page with an archive copy, ten papers, one book. */
+private val REFERENCES_HTML = """<ol class="mw-references references">
+<li><span class="mw-reference-text reference-text"><cite class="citation web">"<a href="https://tea.example/guide">Green tea guide</a>". Tea Notes. 2021. <a href="https://web.archive.org/web/2022/https://tea.example/guide">Archived</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal1.example/p">Tea and the brain, part 1</a>". <i>Journal 1</i> (2011). <a href="https://doi.org/10.1/1">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal2.example/p">Tea and the brain, part 2</a>". <i>Journal 2</i> (2012). <a href="https://doi.org/10.1/2">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal3.example/p">Tea and the brain, part 3</a>". <i>Journal 3</i> (2013). <a href="https://doi.org/10.1/3">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal4.example/p">Tea and the brain, part 4</a>". <i>Journal 4</i> (2014). <a href="https://doi.org/10.1/4">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal5.example/p">Tea and the brain, part 5</a>". <i>Journal 5</i> (2015). <a href="https://doi.org/10.1/5">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal6.example/p">Tea and the brain, part 6</a>". <i>Journal 6</i> (2016). <a href="https://doi.org/10.1/6">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal7.example/p">Tea and the brain, part 7</a>". <i>Journal 7</i> (2017). <a href="https://doi.org/10.1/7">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal8.example/p">Tea and the brain, part 8</a>". <i>Journal 8</i> (2018). <a href="https://doi.org/10.1/8">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal9.example/p">Tea and the brain, part 9</a>". <i>Journal 9</i> (2019). <a href="https://doi.org/10.1/9">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation journal">"<a href="https://journal10.example/p">Tea and the brain, part 10</a>". <i>Journal 10</i> (2020). <a href="https://doi.org/10.1/10">doi</a>.</cite></span></li>
+<li><span class="mw-reference-text reference-text"><cite class="citation book">Okakura K (1906). <i>The Book of Tea</i>. Fox, Duffield.</cite></span></li>
+</ol>"""
+

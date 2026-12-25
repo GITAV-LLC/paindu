@@ -22,6 +22,8 @@ class SearchSession(val query: String) {
     var problems by mutableStateOf<List<String>>(emptyList())
     var sourcesAsked by mutableStateOf<List<String>>(emptyList())
     var showHidden by mutableStateOf(false)
+    /** The reference list of the top Wikipedia article, once read. */
+    var references by mutableStateOf<WikiReferences?>(null)
 }
 
 /**
@@ -53,6 +55,9 @@ class PainduSearch(context: Context, private val settings: Settings, private val
     /** Lets tests supply their own sources instead of the real services. */
     var sourcesOverride: List<SearchSource>? = null
 
+    /** Lets tests supply a reference list instead of reading Wikipedia. */
+    var referencesOverride: ((String, String) -> WikiReferences?)? = null
+
     fun activeSources(): List<SearchSource> {
         sourcesOverride?.let { return it }
         val out = ArrayList<SearchSource>()
@@ -63,7 +68,10 @@ class PainduSearch(context: Context, private val settings: Settings, private val
         return out
     }
 
-    fun rules(): RankRules = RankRules(
+    private val citedBySession = HashMap<SearchSession, Set<String>>()
+
+    fun rules(session: SearchSession? = null): RankRules = RankRules(
+        cited = session?.let { citedBySession[it] }.orEmpty(),
         isSlop = shield::isSlopSite,
         isAdOrTracker = shield::isAdOrTrackerSite,
         isMalware = shield::isMalwareSite,
@@ -115,14 +123,29 @@ class PainduSearch(context: Context, private val settings: Settings, private val
         }
         lastRaw = lastRaw + (session to raw)
         session.problems = problems
-        session.output = Ranker.rank(raw, rules())
+        session.output = Ranker.rank(raw, rules(session))
         session.loading = false
+
+        // Then read the top Wikipedia article's references, and let them lift the results they cite.
+        val article = raw.filter { it.source == "wikipedia" }.minByOrNull { it.position } ?: return
+        val refs = withContext(Dispatchers.IO) {
+            try {
+                (referencesOverride ?: { url, title -> WikiReferencesReader.fetch(url, title) })(article.url, article.title)
+            } catch (e: Exception) {
+                null
+            }
+        } ?: return
+        if (refs.references.isEmpty()) return
+        citedBySession[session] = refs.references.flatMap { listOfNotNull(it.link, it.archive) }
+            .mapNotNull { Ranker.normalize(it) }.toSet()
+        session.references = refs
+        session.output = Ranker.rank(raw, rules(session))
     }
 
     /** Re-rank after the user changes a site rule, without asking the sources again. */
     fun rerank(session: SearchSession) {
         val raw = lastRaw[session] ?: return
-        session.output = Ranker.rank(raw, rules())
+        session.output = Ranker.rank(raw, rules(session))
     }
 
     fun setSiteRule(session: SearchSession, site: String, rule: SiteRule) {
@@ -133,5 +156,6 @@ class PainduSearch(context: Context, private val settings: Settings, private val
     /** Forget stored results of searches that are no longer on screen. */
     fun forget(session: SearchSession) {
         lastRaw = lastRaw - session
+        citedBySession.remove(session)
     }
 }

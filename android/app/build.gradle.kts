@@ -56,6 +56,8 @@ dependencies {
     implementation("androidx.fragment:fragment:1.8.5")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Reads Wikipedia's reference lists for paindu Search (MIT licence).
+    implementation("org.jsoup:jsoup:1.18.3")
 
     testImplementation("junit:junit:4.13.2")
     // The real org.json, so source parsers can be tested off the phone.

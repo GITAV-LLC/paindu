@@ -97,6 +97,7 @@ class Tab(val id: Int, val whush: Boolean = false) {
 
     var readerPending = false
     var script: ScriptHandler? = null
+    var googleScript: ScriptHandler? = null
 }
 
 /** How short of memory the phone says it is. */
@@ -175,6 +176,7 @@ class Browser(
         val wv = tab.view ?: return
         tab.view = null
         tab.script = null
+        tab.googleScript = null
         (wv.parent as? ViewGroup)?.removeView(wv)
         wv.stopLoading()
         if (tab.whush) wv.clearCache(true) // whush pages leave nothing in the cache either
@@ -721,9 +723,15 @@ class Browser(
         val wv = tab.view ?: return
         tab.script?.remove()
         tab.script = null
+        tab.googleScript?.remove()
+        tab.googleScript = null
         val js = shield.pageScript()
         if (js.isNotEmpty()) {
             tab.script = WebViewCompat.addDocumentStartJavaScript(wv, js, setOf("*"))
+        }
+        val google = shield.googleScript()
+        if (google.isNotEmpty()) {
+            tab.googleScript = WebViewCompat.addDocumentStartJavaScript(wv, google, GOOGLE_ORIGINS)
         }
     }
 
@@ -881,6 +889,10 @@ class Browser(
                 // Older WebView without document-start scripts: inject as early as we can.
                 val js = shield.pageScript()
                 if (js.isNotEmpty()) view.evaluateJavascript(js, null)
+                if (host == "google.com" || host.endsWith(".google.com")) {
+                    val google = shield.googleScript()
+                    if (google.isNotEmpty()) view.evaluateJavascript(google, null)
+                }
             }
         }
 
@@ -989,6 +1001,7 @@ class Browser(
         private const val MAX_RESTORED_TABS = 12
         private const val LAST = "last"
         private const val WHUSH_PREFIX = "whush-"
+        private val GOOGLE_ORIGINS = setOf("https://google.com", "https://*.google.com")
         private const val IDLE_SLEEP_MS = 30L * 60 * 1000
 
         /** Text-to-speech takes a few thousand characters at a time; split on sentence ends. */

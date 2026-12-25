@@ -66,6 +66,19 @@ class ShieldEngine(private val context: Context, private val settings: Settings)
         return false
     }
 
+    /**
+     * The extra script for Google results pages: hides Sponsored results and AI
+     * Overview blocks, and hides or labels results from sites on the AI-spam lists.
+     * Returns "" when Shield's ad-box hiding is switched off.
+     */
+    fun googleScript(): String {
+        if (!settings.cosmetic.value) return ""
+        val domains = slop.filter { FilterLists.isDomain(it) }.sorted().joinToString(",") { JSONObject.quote(it) }
+        return readAsset("google_clean.js")
+            .replace("PAINDU_SLOP", "[$domains]")
+            .replace("PAINDU_HIDE", if (settings.hideSlop.value) "true" else "false")
+    }
+
     // ---- for ranking paindu Search results (never used for blocking)
 
     fun isSlopSite(host: String): Boolean = FilterLists.hostInSet(host, slop)

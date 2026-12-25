@@ -24,7 +24,9 @@ These are kept in the app's private storage, on your device only. Clearing the a
 
 ## paindu Search
 
-paindu Search is off unless you switch the plugin on and choose it as your search engine. When you search with it, paindu sends your search words straight from your phone to the sources you have switched on: Marginalia (api2.marginalia-search.com) and Wikipedia (your language's wikipedia.org), and Mojeek (api.mojeek.com) or Brave (api.search.brave.com) only if you added your own key for them. Each service sees the search, your IP address and the time, as any search engine does, under its own privacy policy. GITAV has no server in between and receives nothing.
+paindu Search is off unless you switch the plugin on and choose it as your search engine. When you search with it, paindu sends your search words straight from your phone to the sources you have switched on: Marginalia (api2.marginalia-search.com) and Wikipedia (your language's wikipedia.org), and Mojeek (api.mojeek.com) or Brave (api.search.brave.com) only if you added your own key for them. Each service sees the search, your IP address and the time, as any search engine does, under its own privacy policy. GITAV has no server in between and receives nothing. When the results include a Wikipedia article, paindu also asks Wikipedia for that article's text to read its reference list; that request names the article, not your search words.
+
+If you choose **Google, web only** as your search engine, your searches go to Google exactly as with the plain Google choice, under Google's privacy policy. paindu only tidies the results page on your phone.
 
 Results are merged and ranked on your phone. Searches are not added to history. Your API keys are kept on the phone only, in a file that is left out of Android's backup. The sites you choose to rank higher or never show are saved with your settings.
 
